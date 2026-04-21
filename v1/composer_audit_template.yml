@@ -1,0 +1,23 @@
+#Include packages_audit_template.yml
+include: https://deploy.gcd.tech/aws/audit/v1/packages_audit_template.yml
+
+# Composer (PHP) audit job
+composer_audit:
+  extends: .audit_base
+  image: composer:latest
+  variables:
+    AUDIT_TYPE: composer
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  before_script:
+    - !reference [.audit_base, before_script]
+    - apk add --no-cache php php-json php-openssl php-phar
+  script:
+    - export TIMESTAMP=$(date +%d-%m-%Y)
+    - export AUDIT_FILENAME="${AUDIT_TYPE}-audit-${TIMESTAMP}.json"
+    - echo "Running Composer security audit"
+    - composer audit --format=json > $AUDIT_FILENAME || true
+    - composer audit || true
+    - echo "Composer audit completed and audit file created ${AUDIT_FILENAME}"
+    - echo "AUDIT_FILENAME=$AUDIT_FILENAME" >> audit.env
+    - exit 0

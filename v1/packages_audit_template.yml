@@ -1,0 +1,43 @@
+#Include .gcdeploy-aws-oidc to be able to login to AWS for S3 copy.
+include: https://deploy.gcd.tech/aws/gitlab-ci-oidc-job-template.yml
+
+
+.audit_base:
+  stage: test
+  before_script:
+    - echo "Running $AUDIT_TYPE audit"
+  after_script:
+    - echo "Audit completed (informational only)"
+  artifacts:
+    paths:
+      - ${AUDIT_TYPE}-audit-*.json
+    reports:
+      dotenv: audit.env
+    expire_in: 1 week
+    when: always
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+
+
+upload_audit:
+  extends: .gcdeploy-aws-oidc
+  stage: test
+  tags:
+      - x86
+      - light
+  needs:
+    - job: nodejs_audit
+      artifacts: true
+      optional: true
+    - job: composer_audit
+      artifacts: true
+      optional: true
+    - job: yarn_audit
+      artifacts: true
+      optional: true
+  variables:
+    AWS_ACCOUNT_ID: 798555099314
+  script:
+    - aws s3 cp $AUDIT_FILENAME s3://audit-reporting-gitlab/${CI_PROJECT_ROOT_NAMESPACE}/${CI_PROJECT_NAME}/$AUDIT_FILENAME
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"

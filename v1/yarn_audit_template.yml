@@ -1,0 +1,25 @@
+#Include packages_audit_template.yml
+include: https://deploy.gcd.tech/aws/audit/v1/packages_audit_template.yml
+
+# Yarn audit job
+yarn_audit:
+  extends: .audit_base
+  image: node:18 # keep it compatible with YARN.3
+  variables:
+    AUDIT_TYPE: yarn
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  before_script:
+    - !reference [.audit_base, before_script]
+    #- npm install -g yarn
+  script:
+    - export TIMESTAMP=$(date +%d-%m-%Y)
+    - export AUDIT_FILENAME="${AUDIT_TYPE}-audit-${TIMESTAMP}.json"
+    - echo "Running Yarn security audit"
+    - yarn --version
+    - yarn install --immutable
+    - yarn npm audit --all --json > $AUDIT_FILENAME || true
+    - yarn npm audit --all || true
+    - echo "Yarn audit completed and audit file created ${AUDIT_FILENAME}"
+    - echo "AUDIT_FILENAME=$AUDIT_FILENAME" >> audit.env
+    - exit 0

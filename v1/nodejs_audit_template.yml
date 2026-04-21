@@ -1,0 +1,21 @@
+#Include packages_audit_template.yml
+include: https://deploy.gcd.tech/aws/audit/v1/packages_audit_template.yml
+
+# Node.js audit job
+nodejs_audit:
+  extends: .audit_base
+  image: node:lts
+  variables:
+    AUDIT_TYPE: nodejs
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+  script:
+    - export TIMESTAMP=$(date +%d-%m-%Y)
+    - export AUDIT_FILENAME="${AUDIT_TYPE}-audit-${TIMESTAMP}.json"
+    - echo "Running Node.js security audit"
+    - npm audit --json --package-lock-only > $AUDIT_FILENAME || true
+    - npm audit --package-lock-only || true #For job output in nicer readable format
+    - echo "Audit file created ${AUDIT_FILENAME}"
+    - echo "AUDIT_FILENAME=$AUDIT_FILENAME" >> audit.env
+    # Ensure job never fails due to vulnerabilities (informational only)
+    - exit 0
